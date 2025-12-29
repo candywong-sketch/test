@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Math Kids: 動物大冒險</title>
+    <style>
+        body { font-family: "Microsoft JhengHei", sans-serif; background-color: #E0F7FA; margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .app-container { width: 100%; max-width: 420px; background-color: white; border-radius: 25px; box-shadow: 0 10px 25px rgba(0,0,0,0.15); overflow: hidden; position: relative; height: 850px; display: flex; flex-direction: column; }
+        
+        /* 頂部 Header */
+        .header { background-color: #FFC107; padding: 15px 20px; color: #5d4037; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 20px; border-bottom: 4px solid #FFB300; }
+        
+        /* 內容區 */
+        .content { flex: 1; padding: 20px; display: flex; flex-direction: column; align-items: center; overflow-y: auto; }
+        
+        /* 圖片框 */
+        .question-img-box { width: 100%; min-height: 180px; background-color: #FFF8E1; border-radius: 20px; margin-bottom: 15px; display: flex; justify-content: center; align-items: center; border: 3px dashed #FFD54F; font-size: 45px; text-align: center; padding: 10px; flex-wrap: wrap; }
+        .question-text { font-size: 24px; font-weight: bold; margin-bottom: 25px; color: #37474F; text-align: center; line-height: 1.4; }
+
+        /* 選項按鈕 */
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; width: 100%; }
+        .option-btn { background-color: #fff; border: 3px solid #4FC3F7; border-radius: 15px; padding: 20px 10px; font-size: 26px; font-weight: bold; color: #0277BD; cursor: pointer; transition: 0.1s; box-shadow: 0 4px 0 #29B6F6; }
+        .option-btn:active { transform: translateY(4px); box-shadow: none; }
+        
+        /* 狀態顏色 */
+        .correct { background-color: #C8E6C9 !important; border-color: #43A047 !important; color: #2E7D32 !important; box-shadow: 0 4px 0 #43A047 !important; }
+        .wrong { background-color: #FFCDD2 !important; border-color: #E53935 !important; color: #C62828 !important; box-shadow: 0 4px 0 #E53935 !important; }
+
+        /* 進度條 */
+        .progress-container { width: 100%; background-color: #ECEFF1; height: 12px; border-radius: 10px; margin-bottom: 20px; overflow: hidden; }
+        .progress-bar { height: 100%; background-color: #26C6DA; width: 0%; transition: width 0.3s ease; }
+
+        /* 彈窗 */
+        .modal { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.85); display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 100; color: white; text-align: center; }
+        .animal-emoji { font-size: 120px; animation: bounce 1s infinite; margin-bottom: 20px; }
+        .next-btn { margin-top: 30px; padding: 15px 50px; font-size: 28px; background-color: #66BB6A; color: white; border: none; border-radius: 50px; cursor: pointer; border-bottom: 5px solid #388E3C; }
+        .next-btn:active { transform: translateY(5px); border-bottom: none; }
+
+        /* 首頁 */
+        #start-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, #4FC3F7 0%, #29B6F6 100%); z-index: 50; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .start-btn { padding: 20px 60px; font-size: 32px; background-color: #FFEE58; border: 5px solid #FBC02D; border-radius: 60px; cursor: pointer; color: #F57F17; font-weight: 900; box-shadow: 0 8px 0 #F9A825; }
+        .start-btn:active { transform: translateY(8px); box-shadow: none; }
+
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-20px); } }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div id="start-screen">
+        <h1 style="color:white; font-size: 40px; margin-bottom: 10px; text-shadow: 3px 3px #0277BD;">動物大冒險</h1>
+        <div style="font-size: 100px; margin-bottom: 40px;">🐼</div>
+        <button class="start-btn" onclick="startGame()">開始遊戲</button>
+    </div>
+
+    <div class="header">
+        <div id="level-display">Level 1</div>
+        <div id="score-display">⭐ 0</div>
+    </div>
+
+    <div class="content">
+        <div class="progress-container">
+            <div class="progress-bar" id="progress-bar"></div>
+        </div>
+
+        <div class="question-img-box" id="q-img"></div>
+        <div class="question-text" id="q-text"></div>
+        <div class="options-grid" id="options-area"></div>
+    </div>
+
+    <div class="modal" id="reward-modal">
+        <div class="animal-emoji" id="reward-emoji"></div>
+        <h2 id="reward-title" style="font-size: 32px;">過關！</h2>
+        <button class="next-btn" onclick="nextLevel()">下一關</button>
+    </div>
+</div>
+
+<script>
+    // ==========================================
+    // 1. 完整題庫 (數據庫)
+    // Pool A = 基礎數數/加減 (Level 1, 2)
+    // Pool B = 比較/長度/時鐘 (Level 2)
+    // Pool C = 位置/方向 (Level 3)
+    // Pool D = 邏輯/圖形 (Level 4)
+    // ==========================================
+    const allQuestions = [
+      
+    // ==========================================
+    // LEVEL 1: 基礎加減 & 數數 (直觀反應)
+    // ==========================================
+    { q: "左邊有 2 個，右邊有 3 個，共有多少個？", img: "🍎🍎 | 🍎🍎🍎", opts: ["4", "5", "6", "10"], ans: "5", pool: "A" },
+    { q: "這裡有 4 輛車，開走了 1 輛，剩下幾輛？", img: "🚗🚗🚗🚗 💨", opts: ["1", "2", "3", "5"], ans: "3", pool: "A" },
+    { q: "數數看，這裡共有幾隻手指？", img: "✌️ ✌️", opts: ["2", "4", "5", "10"], ans: "4", pool: "A" },
+    { q: "盤子裡有 0 顆糖，放入 3 顆，共有？", img: "🍽️ + 🍬🍬🍬", opts: ["0", "3", "13", "30"], ans: "3", pool: "A" },
+    { q: "6 減 2 等於多少？", img: "6 - 2 = ?", opts: ["3", "4", "5", "8"], ans: "4", pool: "A" },
+    { q: "3 加 3 等於多少？", img: "3 + 3 = ?", opts: ["5", "6", "9", "0"], ans: "6", pool: "A" },
+    { q: "哪一邊的氣球比較多？", img: "🎈🎈🎈 vs 🎈🎈", opts: ["左邊", "右邊", "一樣多", "不知道"], ans: "左邊", pool: "B" },
+    { q: "這裡共有幾顆星星？", img: "⭐⭐⭐⭐⭐", opts: ["4", "5", "6", "7"], ans: "5", pool: "A" },
+    { q: "樹上有 8 隻鳥，飛走 0 隻，剩下？", img: "🐦🐦🐦🐦🐦🐦🐦🐦 - 0", opts: ["0", "8", "7", "9"], ans: "8", pool: "A" },
+    { q: "1 加 5 等於？", img: "1 + 5", opts: ["5", "6", "7", "4"], ans: "6", pool: "A" },
+    { q: "這支筆長度是幾個格仔？", img: "✏️ [][][][]", opts: ["3", "4", "5", "6"], ans: "4", pool: "B" },
+    { q: "原有 5 元，買糖果用了 2 元，剩下？", img: "💰5 - 💰2", opts: ["2元", "3元", "7元", "5元"], ans: "3元", pool: "A" },
+    { q: "左邊 1 隻貓，右邊 4 隻貓，共有？", img: "🐱 + 🐱🐱🐱🐱", opts: ["4", "5", "6", "14"], ans: "5", pool: "A" },
+    { q: "9 - 4 = ?", img: "🖐️🖐️(收起4指)", opts: ["4", "5", "6", "3"], ans: "5", pool: "A" },
+    { q: "2 + 2 + 1 = ?", img: "2+2+1", opts: ["4", "5", "6", "3"], ans: "5", pool: "A" },
+    { q: "哪個數比 6 大？", img: "6 < ?", opts: ["4", "5", "6", "8"], ans: "8", pool: "B" },
+	{ q: "哪個單數比 8 大？", img: "8 < ?", opts: ["2", "7", "11", "12"], ans: "11", pool: "B" },
+    { q: "哪個數比 3 小？", img: "3 > ?", opts: ["1", "3", "5", "10"], ans: "1", pool: "B" },
+	{ q: "哪個雙數比 15 小？", img: "3 > ?", opts: ["1", "6", "9", "17"], ans: "6", pool: "B" },
+    { q: "盒子裡有 7 個冬甩，吃掉 7 個，剩？", img: "🍩🍩🍩🍩🍩🍩🍩 ➡️ 😋", opts: ["0", "1", "7", "14"], ans: "0", pool: "A" },
+    { q: "10 個手指頭，藏起 1 個，剩幾個？", img: "👐 - ☝️", opts: ["8", "9", "10", "11"], ans: "9", pool: "A" },
+    { q: "數一數，共有幾隻眼睛？", img: "👀 👀 👀", opts: ["3", "4", "6", "8"], ans: "6", pool: "A" },
+
+    { q: "數一數，圖中有幾隻腳？", img: "🐔 + 🐔", opts: ["2", "4", "6", "8"], ans: "4", pool: "A" },
+    { q: "骰子擲出 3 和 2，點數共有？", img: "🎲3️⃣ + 🎲2️⃣", opts: ["4", "5", "6", "7"], ans: "5", pool: "A" },
+    { q: "哪個圖形的數量是 3？", img: "A:🍎\nB:🍎🍎🍎\nC:🍎🍎", opts: ["A", "B", "C", "無"], ans: "B", pool: "A" },
+    { q: "5 減 5 等於多少？", img: "5 - 5 = ?", opts: ["0", "5", "10", "1"], ans: "0", pool: "A" },
+    { q: "1, 2, 3, ( ? ), 5。括號內是？", img: "1️⃣ 2️⃣ 3️⃣ ❓ 5️⃣", opts: ["4", "6", "3", "8"], ans: "4", pool: "A" },
+    { q: "這裡有 3 個 1 元硬幣，共有幾元？", img: "💰1 + 💰1 + 💰1", opts: ["1元", "2元", "3元", "4元"], ans: "3元", pool: "A" },
+    { q: "哪一籃蘋果最少？", img: "A:3個, B:1個, C:5個", opts: ["A", "B", "C", "一樣"], ans: "B", pool: "B" },
+    { q: "18 加 1 等於？", img: "18 + 1", opts: ["17", "18", "19", "20"], ans: "19", pool: "A" },
+    { q: "找出不同的形狀：", img: "🔴 🔴 🟦 🔴", opts: ["圓形", "正方形", "三角形", "無"], ans: "正方形", pool: "B" },
+    { q: "小雞原本有 6 隻，走失了 1 隻，剩？", img: "🐥🐥🐥🐥🐥🐥 ➡️ ❓", opts: ["5", "6", "7", "4"], ans: "5", pool: "A" },
+    { q: "2 加 0 等於？", img: "2 + 0", opts: ["0", "2", "20", "3"], ans: "2", pool: "A" },
+    { q: "這是數字幾？", img: "Seven", opts: ["6", "7", "8", "9"], ans: "7", pool: "A" }, // 英文數字對應
+    { q: "3 - 1 = ?", img: "🍰🍰🍰 (吃掉1個🍰)", opts: ["1", "2", "3", "4"], ans: "2", pool: "A" },
+	    { q: "共有甜點多少件？", img: "🍩🍰🍰🍰🍩🍩🍰🍩🍰🍰🍩🍰🍩🍰🍩🍰🍩 ", opts: ["6+7=13", "8+9=17", "9-8=1", "8-6=2"], ans: "8+9=17", pool: "A" },
+    { q: "哪個數字比 9 大？", img: "9 < ?", opts: ["8", "7", "9", "10"], ans: "10", pool: "B" },
+	    { q: "哪個雙數比 9 大？", img: "9 < ?", opts: ["11", "12", "15", "19"], ans: "12", pool: "B" },
+	    { q: "哪個雙數比最大？", img: "14 , 17 , 25 , 28", opts: ["14", "17", "25", "28"], ans: "28", pool: "B" },
+	    { q: "把雙數選出，並由大至小排列？", img: "5 , 7 , 8 , 10 , 11 , 25 , 26", opts: ["25>11>7", "26>11>5", "26>10>8", "11>10>7"], ans: "26>10>8", pool: "B" },
+    { q: "這裡有幾條魚？", img: "🐟🐟🐟 + 🐟", opts: ["3", "4", "5", "6"], ans: "4", pool: "A" },
+    { q: "4 + 2 = ?", img: "🔵🔵🔵🔵 + 🔴🔴", opts: ["5", "6", "7", "8"], ans: "6", pool: "A" },
+    { q: "7 - 2 = ?", img: "7 - 2", opts: ["4", "5", "6", "9"], ans: "5", pool: "A" },
+    { q: "一隻手有 5 指，兩隻手有幾指？", img: "🖐️ + 🖐️", opts: ["5", "8", "9", "10"], ans: "10", pool: "A" },
+    { q: "10 可以分成 5 和？", img: "10 ➡️ 5 & ?", opts: ["4", "5", "6", "7"], ans: "5", pool: "A" },
+    { q: "哪個算式答案是 7？", img: "? = 7", opts: ["3+3", "4+2", "5+2", "6+0"], ans: "5+2", pool: "A" },
+    { q: "20 可以分成 8 和？", img: "20 ➡️ 8 & ?", opts: ["11", "12", "13", "14"], ans: "12", pool: "A" },
+    { q: "26 可以分成 20 和？", img: "26 ➡️ 20 & ?", opts: ["0", "4", "6", "8"], ans: "6", pool: "A" },
+
+    { q: "**寵物店有小狗多少隻？", img: "🐱🐱🐭🐶🐶🐶🐶🐱🐶🐭🐶🐱🐶🐭🐱🐶", opts: ["5", "6", "7", "8"], ans: "8", pool: "A" },
+    // ==========================================
+    // LEVEL 2: 算式應用 & 長度比較 (邏輯與觀察)
+    // ==========================================
+    { q: "請選出正確的算式：", img: "🍎🍎🍎 (又買了) 🍎🍎", opts: ["3+2=5", "3-2=1", "3+3=6", "5-2=3"], ans: "3+2=5", pool: "A" },
+    { q: "請選出正確的算式：", img: "⭐⭐⭐⭐ (拿走) ⭐", opts: ["4+1=5", "4-1=3", "5-1=4", "3+1=4"], ans: "4-1=3", pool: "A" },
+    { q: "哪一支筆最長？", img: "A:✏️\nB:✏️✏️\nC:✏️✏️✏️", opts: ["A", "B", "C", "一樣"], ans: "C", pool: "B" },
+    { q: "這條絲帶大約有幾個萬字夾長？", img: "🎗️ 📎📎📎📎📎", opts: ["4", "5", "6", "7"], ans: "5", pool: "B" },
+    { q: "每 2 個一數，共有多少？", img: "🍒🍒 🍒🍒 🍒🍒", opts: ["3", "5", "6", "8"], ans: "6", pool: "A" },
+    { q: "每 5 個一數，共有多少？", img: "🖐️ 🖐️ 🖐️ 🖐️ 🖐️", opts: ["5", "15", "25", "35"], ans: "25", pool: "A" },
+    { q: "哪一堆書比較厚？", img: "📚(5本) vs 📕(1本)", opts: ["左邊", "右邊", "一樣", "不知"], ans: "左邊", pool: "B" },
+    { q: "小明有 8 粒糖，分給弟弟 4 粒，還有？", img: "🍬🍬🍬🍬🍬🍬🍬🍬 ➡️ 👦 🍬🍬🍬🍬", opts: ["4", "5", "8", "12"], ans: "4", pool: "A" },
+    { q: "算式 3 + 4 = 7，哪個是「和」？", img: "3 + 4 = 7", opts: ["3", "4", "7", "+"], ans: "7", pool: "A" },
+    { q: "算式 9 - 2 = 7，哪個是「被減數」？", img: "9 - 2 = 7", opts: ["9", "2", "7", "-"], ans: "9", pool: "A" },
+    { q: "哪個圖案代表 5？", img: "A:⭐⭐\nB:⭐⭐⭐⭐⭐", opts: ["A", "B", "都是", "都不是"], ans: "B", pool: "B" },
+    { q: "紅色絲帶長 4 格，藍色長 6 格，哪條短？", img: "🔴🔴🔴🔴 vs 🔵🔵🔵🔵🔵🔵", opts: ["紅色", "藍色", "一樣", "不知"], ans: "紅色", pool: "B" },
+    { q: "這裡有 6 雙襪子，共有幾隻？", img: "🧦 🧦 🧦 🧦 🧦 🧦", opts: ["3", "7", "10", "12"], ans: "12", pool: "A" },
+    { q: "5 + ( ) = 9，括號內是？", img: "5 + ? = 9", opts: ["3", "4", "5", "14"], ans: "4", pool: "A" },
+    { q: "10 - ( ) = 4，括號內是？", img: "10 - ? = 4", opts: ["4", "5", "6", "10"], ans: "6", pool: "A" },
+    { q: "比較 8 和 5，相差多少？", img: "8 ... 5", opts: ["2", "3", "4", "13"], ans: "3", pool: "B" },
+    { q: "這裡有幾組蘋果？(每袋是 1 組)", img: "🎒(🍎🍎) 🎒(🍎🍎) 🎒(🍎🍎)", opts: ["2組", "3組", "6組", "5組"], ans: "3組", pool: "A" },
+    { q: "巴士上層 3 人，下層 7 人，共有？", img: "🚌 3+7", opts: ["9", "10", "11", "4"], ans: "10", pool: "A" },
+    { q: "哪條蟲蟲走的路最遠？", img: "〰️〰️ vs ➖", opts: ["曲的", "直的", "一樣", "不知"], ans: "曲的", pool: "B" },
+    { q: "看圖選算式：", img: "🍰🍰🍰 ➕ 🍰", opts: ["3+1=4", "3-1=2", "4-1=3", "2+2=4"], ans: "3+1=4", pool: "A" },
+{ q: "算式 ( ) + 2 = 6，括號是？", img: "❓ + 2 = 6", opts: ["3", "4", "5", "8"], ans: "4", pool: "A" },
+    { q: "時鐘長針指 12，短針指 9，是幾點？", img: "🕘", opts: ["6點", "9點", "12點", "3點"], ans: "9點", pool: "B" }, // 簡單時間
+    { q: "三角形有幾條邊？", img: "🔺", opts: ["2", "3", "4", "5"], ans: "3", pool: "B" },
+    { q: "哪個圖形是圓形？", img: "A:🟪 B:🔺 C:🔵", opts: ["A", "B", "C", "無"], ans: "C", pool: "B" },
+    { q: "按照規律：圓、方、圓、方、( ? )", img: "🔴🟦🔴🟦❓", opts: ["圓", "方", "三", "星"], ans: "圓", pool: "B" },
+    { q: "5 元硬幣可以換幾個 1 元？", img: "💰$5 ➡️ 💰$1 x ?", opts: ["2個", "4個", "5個", "10個"], ans: "5個", pool: "A" },
+    { q: "10, 20, 30, ( ? ), 50", img: "數數看", opts: ["35", "40", "45", "60"], ans: "40", pool: "A" }, // 10個一數
+    { q: "小明排第 2，小強排第 4，中間有幾人？", img: "👤 明 ? 強", opts: ["0人", "1人", "2人", "3人"], ans: "1人", pool: "C" },
+    { q: "樹比花高，花比草高，誰最矮？", img: "🌲 > 🌻 > 🌱", opts: ["樹", "花", "草", "一樣"], ans: "草", pool: "B" },
+    { q: "請選出「大於」的符號", img: "5 ? 3", opts: ["=", "+", ">", "<"], ans: ">", pool: "B" },
+    { q: "媽媽買了 3 個包，爸爸買了 4 個，共有？", img: "🥐🥐🥐 + 🥐 🥐 🥐 🥐", opts: ["6", "7", "8", "12"], ans: "7", pool: "A" },
+    { q: "一星期有幾天？", img: "📅", opts: ["5天", "6天", "7天", "10天"], ans: "7天", pool: "B" },
+    { q: "哪個算式的答案最大？", img: "比一比", opts: ["1+1", "2+3", "4+4", "5+0"], ans: "4+4", pool: "A" },
+    { q: "把 6 個蘋果平均分給 2 人，每人得？", img: "🍎🍎🍎 ➡️ 👤，🍎🍎🍎 ➡️ 👤", opts: ["2個", "3個", "4個", "1個"], ans: "3個", pool: "A" },
+    { q: "這裡有幾對(雙)鞋子？", img: "👟👟  👟👟", opts: ["2雙", "3雙", "4雙", "2隻"], ans: "2雙", pool: "A" },
+    { q: "由 10 倒數：10, 9, 8, ( ? )", img: "🚀倒數", opts: ["6", "7", "8", "11"], ans: "7", pool: "A" },
+  	  { q: "由 28 倒數：28, 27, 26 , ( ? )", img: "🚀倒數", opts: ["26", "25", "24", "23"], ans: "25", pool: "A" },
+	    { q: "由 31 順數：31, 32, 33, ( ? )", img: "🚀倒數", opts: ["32", "34", "36", "38"], ans: "34", pool: "A" },
+	    { q: "找規律：40, 42, 44, ( ? )", img: "🚀倒數", opts: ["46", "48", "50", "52"], ans: "44", pool: "A" },
+	    { q: "找規律：60, 55, ( ? ) , 45", img: "🚀倒數", opts: ["54", "50", "48", "44"], ans: "50", pool: "A" },
+    { q: "車上原有 0 人，上來 5 人，現在有？", img: "🚌", opts: ["0", "5", "10", "15"], ans: "5", pool: "A" },
+		{ q: "車上原有 16 人，上來 5 人，現在有幾多人？", img: "🚌⬆️👤👤👤👤👤", opts: ["10", "15", "16", "21"], ans: "21", pool: "A" },//⬇️
+    { q: "這支旗子向哪邊飄？", img: "🚩(向右)", opts: ["左", "右", "上", "下"], ans: "右", pool: "C" },
+    { q: "哪條線是彎曲的？", img: "A:➖ B:〰️", opts: ["A", "B", "都是", "都不是"], ans: "B", pool: "B" },
+    { q: "書架上層有 2 本，下層比上層多 1 本，下層有？", img: "上:📕📕 / 下:❓", opts: ["1本", "2本", "3本", "4本"], ans: "3本", pool: "A" },
+  	{ q: "每1隻貓可吃3條魚，3隻貓可吃多少魚？", img: "🐱 ➡️ 🐟🐟🐟，🐱🐱 ➡️🐟🐟🐟🐟🐟🐟，🐱🐱🐱 ➡️🐟?", opts: ["3條", "6條", "8條", "9條"], ans: "9條", pool: "A" },
+   
+    // ==========================================
+    // LEVEL 3: 位置與方向 (空間感)
+    // ==========================================
+    { q: "排在最前面的是誰？", img: "🏁 [🦁 🐰 🐼]", opts: ["獅子", "兔子", "熊貓", "大象"], ans: "獅子", pool: "C" },
+    { q: "排在最後面的是誰？", img: "🏁 [🦁 🐰 🐼]", opts: ["獅子", "兔子", "熊貓", "老虎"], ans: "熊貓", pool: "C" },
+    { q: "小狗的 右邊 是什麼？", img: "🐱 🐶 🐭", opts: ["貓", "鼠", "鳥", "無"], ans: "鼠", pool: "C" },
+    { q: "小狗的 左邊 是什麼？", img: "🐱 🐶 🐭", opts: ["貓", "鼠", "鳥", "無"], ans: "貓", pool: "C" },
+    { q: "由下數上，第 2 層是什麼？", img: "3樓:📕\n2樓:🚗\n1樓:⚽", opts: ["書", "車", "球", "花"], ans: "車", pool: "C" },
+    { q: "由上數下，第 1 層是什麼？", img: "3樓:📕\n2樓:🚗\n1樓:⚽", opts: ["書", "車", "球", "花"], ans: "書", pool: "C" },
+    { q: "小明排第 3，他前面有幾人？", img: "👤 👤 🧒", opts: ["1人", "2人", "3人", "4人"], ans: "2人", pool: "C" },
+    { q: "小華排第 5，他後面還有 1 人，共有？", img: "👤👤👤👤 🧒 👤", opts: ["5人", "6人", "7人", "4人"], ans: "6人", pool: "C" },
+    { q: "誰在桌子的 上面？", img: "桌上:🏺 / 桌下:👟", opts: ["花瓶", "鞋子", "地板", "無"], ans: "花瓶", pool: "C" },
+    { q: "誰在椅子的 下面？", img: "椅上:🎒 / 椅下:🏀", opts: ["書包", "籃球", "坐墊", "無"], ans: "籃球", pool: "C" },
+    { q: "哪隻手是 左手？", img: "✋(左)  🤚(右)", opts: ["A", "B", "都是", "都不是"], ans: "A", pool: "C" },
+    { q: "太陽從哪邊升起？", img: "🌄", opts: ["東方", "西方", "北方", "南方"], ans: "東方", pool: "C" },
+    { q: "請找出：第 2 行，第 1 個", img: "A B\nC D", opts: ["A", "B", "C", "D"], ans: "C", pool: "C" },
+    { q: "小鳥在小貓的什麼方向？", img: "🐱\n⬇️\n🐦", opts: ["上面", "下面", "左面", "右面"], ans: "下面", pool: "C" },
+    { q: "汽車在飛機的什麼方向？", img: "🚗 ⬅️ ✈️", opts: ["前面", "後面", "左面", "右面"], ans: "左面", pool: "C" },
+    { q: "隊伍中共有 5 人，小美是中間那一個，她是第幾？", img: "👤👤👧👤👤", opts: ["第1", "第2", "第3", "第5"], ans: "第3", pool: "C" },
+    { q: "用右手敬禮，是哪一隻手？", img: "👮", opts: ["左邊那隻", "右邊那隻", "兩隻", "腳"], ans: "右邊那隻", pool: "C" },
+    { q: "書本在鉛筆左邊，鉛筆在書本的？", img: "📕 ✏️", opts: ["上面", "下面", "左邊", "右邊"], ans: "右邊", pool: "C" },
+    { q: "由左數起，第 4 個是？", img: "🍎 🍊 🍌 🍉 🍇", opts: ["蘋果", "香蕉", "西瓜", "提子"], ans: "西瓜", pool: "C" },
+    { q: "在馬路上要靠哪一邊走？", img: "🚶", opts: ["左邊", "中間", "隨便", "馬路中心"], ans: "左邊", pool: "C" }, // 香港交通規則
+	  { q: "一星期有7天，一個月約有2星期，約共有多少幾天？", img: "📅", opts: ["7天", "14天", "21天", "28天"], ans: "14天", pool: "C" },
+    // ==========================================
+    // LEVEL 4: 圖形代數 & 綜合挑戰 (腦力激盪)
+    // ==========================================
+    { q: "🔺 + 🔺 = 4，🔺 是多少？", img: "❓ + ❓ = 4", opts: ["1", "2", "3", "4"], ans: "2", pool: "D" },
+    { q: "🔴 + 🔴 = 10，🔴 是多少？", img: "❓ + ❓ = 10", opts: ["2", "5", "8", "10"], ans: "5", pool: "D" },
+    { q: "⭐ - 1 = 5，⭐ 是多少？", img: "❓ - 1 = 5", opts: ["4", "5", "6", "7"], ans: "6", pool: "D" },
+    { q: "3 + 🟦 = 8，🟦 是多少？", img: "3 + ❓ = 8", opts: ["3", "4", "5", "6"], ans: "5", pool: "D" },
+    { q: "🟣 = 3，🟣 + 🟨 = 7，🟨 是多少？", img: "3 + ❓ = 7", opts: ["3", "4", "5", "10"], ans: "4", pool: "D" },
+    { q: "2 個蘋果 = 4 元，1 個蘋果多少錢？", img: "🍎🍎 = $4", opts: ["$1", "$2", "$3", "$4"], ans: "$2", pool: "D" },
+    { q: "10 減去什麼數等於 3？", img: "10 - ? = 3", opts: ["3", "6", "7", "8"], ans: "7", pool: "D" },
+    { q: "什麼數加上 4 等於 9？", img: "? + 4 = 9", opts: ["4", "5", "6", "13"], ans: "5", pool: "D" },
+    { q: "🔷 + 🔷 + 🔷 = 3，🔷 是多少？", img: "? + ? + ? = 3", opts: ["0", "1", "2", "3"], ans: "1", pool: "D" },
+    { q: "小明比小紅高，小紅比小強高，誰最高？", img: "明 > 紅 > 強", opts: ["小明", "小紅", "小強", "一樣"], ans: "小明", pool: "D" },
+    { q: "哥哥有 10 元，買筆用了 4 元，買膠擦用了 2 元，剩？", img: "10 - 4 - 2", opts: ["2元", "4元", "6元", "8元"], ans: "4元", pool: "D" },
+    { q: "巴士上有 5 人，上來 2 人，下去 3 人，現在有？", img: "5 + 2 - 3", opts: ["3人", "4人", "5人", "7人"], ans: "4人", pool: "D" },
+    { q: "🔺 + 1 = 6，🔺 - 2 = ?", img: "先算🔺, 再減2", opts: ["3", "4", "5", "6"], ans: "3", pool: "D" },
+    { q: "用 1, 2, 3 組成最大的兩位數？", img: "1, 2, 3", opts: ["12", "23", "31", "32"], ans: "32", pool: "D" },
+    { q: "今天是星期一，明天是星期幾？", img: "📅", opts: ["星期日", "星期二", "星期三", "星期六"], ans: "星期二", pool: "D" },
+    { q: "正方形有 4 個角，切去 1 個角，還剩幾個角？", img: "🔲 ✂️", opts: ["3個", "4個", "5個", "0個"], ans: "5個", pool: "D" }, // 經典奧數題，變五邊形
+    { q: "時鐘長針指 12，短針指 6，是幾點？", img: "🕕 ", opts: ["12點", "6點", "6點半", "12點半"], ans: "6點", pool: "D" },
+    { q: "小貓排第 1，小狗排最後，中間有 3 隻動物，共有？", img: "🐱 ... 🐶", opts: ["3", "4", "5", "6"], ans: "5", pool: "D" },
+    { q: "這兩個圖形合起來是什麼？", img: "📐 + 📐", opts: ["圓形", "正方形", "三角形", "長方形"], ans: "正方形", pool: "D" }, // 兩個直角三角
+    { q: "一雙筷子有 2 隻，4 雙筷子有幾隻？", img: "🥢🥢🥢🥢", opts: ["4", "6", "8", "10"], ans: "8", pool: "D" },
+		{ q: "** 車上原有 18 人，上來 5 人，落了2 人，現在有幾多人？", img: "🚌⬆️👤👤👤👤👤⬇️👤👤", opts: ["10", "15", "16", "21"], ans: "21", pool: "D" },//⬇️
+    { q: "**寵物店有11隻小動物，小狗有3隻，小貓有5隻，餘下小老鼠多少隻？", img: "🐱🐱🐭🐶🐱🐶🐭🐱🐶🐭🐱", opts: ["3", "4", "5", "6"], ans: "3", pool: "D" },
+	 { q: "大明🧒比小明高，美欣👧比小明👤矮，請由高至矮排列？", img: "🧒>👤，👧<👤", opts: ["🧒>👤>👧", "🧒>👧>👤", "🧒<👧<👤", "🧒<👤<👧"], ans: "🧒>👤>👧", pool: "D" },
+    { q: "**寵物店有最多哪類動物？", img: "🐱🐱🐭🐶🐶🐶🐶🐱🐶🐭🐶🐱🐶🐭🐭🐶🐭🐱🐱🐶", opts: ["貓", "狗", "鼠", "一樣"], ans: "狗", pool: "D" },
+
+
+// ==========================================
+    // 【新】POOL E: 位值與珠算 (個十百千萬)
+    // ==========================================
+    // 兩位數 (2-digit) 珠串圖形題
+    { q: "請看算柱圖，這是多少？", img: "十位:🟤🟤 | 個位:🟤🟤🟤", opts: ["23", "32", "5", "203"], ans: "23", pool: "E" },
+    { q: "請看算柱圖，這是多少？", img: "十位:🟤🟤🟤🟤 | 個位:🟤", opts: ["41", "14", "5", "401"], ans: "41", pool: "E" },
+    { q: "十位有 1 粒珠，個位有 0 粒珠，是多少？", img: "十位:🟤 | 個位:(空)", opts: ["10", "1", "100", "01"], ans: "10", pool: "E" },
+    { q: "十位有 5 粒珠，個位有 5 粒珠，是多少？", img: "十位:🟤🟤🟤🟤🟤 | 個位:🟤🟤🟤🟤🟤", opts: ["55", "50", "10", "100"], ans: "55", pool: "E" },
+    { q: "哪個圖代表 32？", img: "A: [3, 2]  B: [2, 3]", opts: ["A", "B", "都是", "都不是"], ans: "A", pool: "E" },
+    
+    // 三位數 (Hundreds) 珠串
+    { q: "請看算柱圖，這是多少？", img: "百位:🟤 | 十位:🟤🟤 | 個位:🟤", opts: ["121", "112", "211", "12"], ans: "121", pool: "E" },
+    { q: "百位是 2，十位是 0，個位是 3。", img: "百:🟤🟤 | 十:(空) | 個:🟤🟤🟤", opts: ["203", "230", "23", "302"], ans: "203", pool: "E" },
+    { q: "算珠圖顯示 500，請問算珠在哪個位？", img: "500", opts: ["百位", "十位", "個位", "萬位"], ans: "百位", pool: "E" },
+    
+    // 數值概念 (Place Value Logic)
+    { q: "在數字「42」中，4 代表多少？", img: "4️⃣2️⃣", opts: ["4", "40", "400", "14"], ans: "40", pool: "E" },
+    { q: "在數字「18」中，8 在什麼位？", img: "1️⃣8️⃣", opts: ["個位", "十位", "百位", "千位"], ans: "個位", pool: "E" },
+    { q: "7 個十，3 個一，合起來是？", img: "70 + 3", opts: ["73", "37", "10", "703"], ans: "73", pool: "E" },
+    { q: "3 個百，2 個十，6 個一，合起來是？", img: "300+20+6", opts: ["326", "362", "236", "632"], ans: "326", pool: "E" },
+    { q: "最大的兩位數是多少？", img: "9?", opts: ["90", "99", "100", "10"], ans: "99", pool: "E" },
+    
+    // 千位與萬位 (Thousands & Ten Thousands)
+    { q: "數字「100」有幾個 0？", img: "100", opts: ["0個", "1個", "2個", "3個"], ans: "2個", pool: "E" },
+    { q: "請找出「二百零五」的數字：", img: "2...5", opts: ["205", "250", "255", "25"], ans: "205", pool: "E" },
+    { q: "算柱上，百位有 1 粒珠，代表多少？", img: "萬:🟤", opts: ["1", "10", "100", "1000"], ans: "100", pool: "E" },
+    { q: "算式：100 + 100 = ?", img: "💰 + 💰", opts: ["200", "1000", "20", "110"], ans: "200", pool: "E" },
+    { q: "哪一個數最大？", img: "比大小", opts: ["9", "99", "100", "10"], ans: "100", pool: "E" }
+
+
+
+    ];
+
+    // ==========================================
+    // 2. 遊戲狀態
+    // ==========================================
+    let currentLevel = 1;
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let levelQuestions = [];
+    const questionsPerLevel = 5; // 每個 Level 5 題
+    const rewards = ["🐣", "🐶", "🐵", "🏆"];
+
+    // ==========================================
+    // 3. 核心邏輯：隨機洗牌與選題
+    // ==========================================
+
+    // Fisher-Yates 洗牌算法 (讓題目和答案真的隨機)
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    // 根據 Level 挑選題目
+    function getQuestionsForLevel(level) {
+        let pool = [];
+        
+        // --- 難度設定 ---
+        if (level === 1) {
+            // Level 1: 基礎數數 + 加減 (Pool A)
+            pool = allQuestions.filter(q => q.pool === "A");
+        } else if (level === 2) {
+            // Level 2: 應用題(A) + 比較(B) + 【新】簡單位值(E)
+            pool = allQuestions.filter(q => q.pool === "A" || q.pool === "B" || q.pool === "E");
+        } else if (level === 3) {
+            // Level 3: 位置與方向 (Pool C)
+            pool = allQuestions.filter(q => q.pool === "C");
+        } else {
+            // Level 4: 邏輯(D) + 【新】進階位值/萬位(E)
+            pool = allQuestions.filter(q => q.pool === "D" || q.pool === "E");
+        }
+
+        // 1. 洗亂
+        shuffleArray(pool);
+
+        // 2. 取前 5 題
+        return pool.slice(0, questionsPerLevel);
+    }
+
+    function startGame() {
+        document.getElementById('start-screen').style.display = 'none';
+        currentLevel = 1;
+        score = 0;
+        loadLevel(1);
+    }
+
+    function loadLevel(level) {
+        currentLevel = level;
+        document.getElementById('level-display').innerText = `Level ${level}`;
+        document.getElementById('reward-modal').style.display = 'none';
+        
+        // ★★★ 關鍵：這裡呼叫隨機選題函數 ★★★
+        levelQuestions = getQuestionsForLevel(level);
+        
+        currentQuestionIndex = 0;
+        showQuestion();
+    }
+
+    function showQuestion() {
+        let q = levelQuestions[currentQuestionIndex];
+        
+        document.getElementById('q-text').innerText = q.q;
+        document.getElementById('q-img').innerText = q.img;
+        document.getElementById('progress-bar').style.width = `${(currentQuestionIndex / questionsPerLevel) * 100}%`;
+
+        let optsArea = document.getElementById('options-area');
+        optsArea.innerHTML = "";
+        
+        // ★★★ 關鍵：隨機排列答案 ★★★
+        // 複製一份選項陣列，然後洗牌
+        let shuffledOpts = [...q.opts];
+        shuffleArray(shuffledOpts);
+
+        shuffledOpts.forEach(opt => {
+            let btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(btn, opt, q.ans);
+            optsArea.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(btn, selected, correct) {
+        // 鎖定按鈕
+        let allBtns = document.querySelectorAll('.option-btn');
+        allBtns.forEach(b => b.disabled = true);
+
+        if (selected === correct) {
+            btn.classList.add('correct');
+            score += 10;
+            document.getElementById('score-display').innerText = `⭐ ${score}`;
+            setTimeout(nextQuestion, 1000);
+        } else {
+            btn.classList.add('wrong');
+            // 顯示正確答案
+            allBtns.forEach(b => {
+                if (b.innerText === correct) b.classList.add('correct');
+            });
+            setTimeout(nextQuestion, 1500);
+        }
+    }
+
+    function nextQuestion() {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < questionsPerLevel) {
+            showQuestion();
+        } else {
+            levelComplete();
+        }
+    }
+
+    function levelComplete() {
+        let modal = document.getElementById('reward-modal');
+        let emoji = document.getElementById('reward-emoji');
+        let title = document.getElementById('reward-title');
+        let nextBtn = document.querySelector('.next-btn');
+
+        modal.style.display = 'flex';
+        
+        if (currentLevel <= 4) {
+            emoji.innerText = rewards[currentLevel - 1];
+            title.innerText = `Level ${currentLevel} 完成！`;
+            
+            if (currentLevel === 4) {
+                title.innerText = "🏆 大冒險成功！";
+                nextBtn.innerText = "再玩一次";
+                nextBtn.onclick = () => location.reload();
+            } else {
+                nextBtn.innerText = "下一關";
+                nextBtn.onclick = () => loadLevel(currentLevel + 1);
+            }
+        }
+    }
+</script>
+
+</body>
+</html>
